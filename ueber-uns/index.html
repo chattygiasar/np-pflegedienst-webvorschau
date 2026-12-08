@@ -54,11 +54,13 @@
     if(location.hash!=='#'+standard.toString())history.replaceState(null,'','#'+standard.toString());
     document.open();document.write(html);document.close();
   }catch{message('Die Vorschau konnte nicht geöffnet werden. Öffnen Sie bitte den vollständigen Freigabelink in einem aktuellen Browser.');}
-})("ueber-uns","../",["ansicht-a7de0eba62180a-0.bin","ansicht-a7de0eba62180a-1.bin","ansicht-a7de0eba62180a-2.bin","ansicht-a7de0eba62180a-3.bin","ansicht-a7de0eba62180a-4.bin","ansicht-a7de0eba62180a-5.bin","ansicht-a7de0eba62180a-6.bin","ansicht-a7de0eba62180a-7.bin","ansicht-a7de0eba62180a-8.bin","ansicht-a7de0eba62180a-9.bin"],function rewriteMedia(text, format, resolve) {
+})("ueber-uns","../",["ansicht-18e39c799e2390-0.bin","ansicht-18e39c799e2390-1.bin","ansicht-18e39c799e2390-2.bin","ansicht-18e39c799e2390-3.bin","ansicht-18e39c799e2390-4.bin","ansicht-18e39c799e2390-5.bin","ansicht-18e39c799e2390-6.bin","ansicht-18e39c799e2390-7.bin","ansicht-18e39c799e2390-8.bin","ansicht-18e39c799e2390-9.bin","ansicht-18e39c799e2390-10.bin","ansicht-18e39c799e2390-11.bin","ansicht-18e39c799e2390-12.bin","ansicht-18e39c799e2390-13.bin","ansicht-18e39c799e2390-14.bin","ansicht-18e39c799e2390-15.bin","ansicht-18e39c799e2390-16.bin"],function rewriteMedia(text, format, resolve) {
   const reference=format==='css'
-    ? /(\burl\(\s*["']?)(?:\.{1,2}\/)?media\/([^"'()\s]+)(["']?\s*\))/gi
-    : /(\s(?:src|href|poster)\s*=\s*)(["'])(?:\.{1,2}\/)?media\/([^"'\s]+)\2/gi;
-  return format==='css'
-    ? text.replace(reference,(_,prefix,name,suffix)=>prefix+resolve(name)+suffix)
-    : text.replace(reference,(_,prefix,quote,name)=>prefix+quote+resolve(name)+quote);
+    ? /(\burl\(\s*["']?)(?:\.{1,2}\/)*media\/([^"'()\s]+)(["']?\s*\))/gi
+    : /(\s(?:src|href|poster)\s*=\s*)(["'])(?:\.{1,2}\/)*media\/([^"'\s]+)\2/gi;
+  if(format==='css') return text.replace(reference,(_,prefix,name,suffix)=>prefix+resolve(name)+suffix);
+  return text.replace(reference,(_,prefix,quote,name)=>prefix+quote+resolve(name)+quote)
+    .replace(/(\ssrcset\s*=\s*)(["'])([^"']*)\2/gi,(_,prefix,quote,candidates)=>
+      prefix+quote+candidates.replace(/(^|,\s*)(?:\.{1,2}\/)*media\/([^\s,]+)/gi,
+        (_,separator,name)=>separator+resolve(name))+quote);
 });</script></body></html>

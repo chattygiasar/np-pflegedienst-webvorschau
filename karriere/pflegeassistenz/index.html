@@ -1,0 +1,66 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'unsafe-inline' data:; style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'; base-uri 'none'"><title>Private Webvorschau</title><style>body{margin:0;background:#fbfaf6;color:#153a3c;font:18px/1.5 system-ui,sans-serif}main{max-width:38ch;margin:22vh auto;padding:24px}h1{line-height:1.12;font-size:32px}</style></head><body><main hidden id="meldung"><h1>Private Webvorschau</h1><p role="status"></p></main><noscript>Bitte aktivieren Sie JavaScript, um die private Vorschau zu öffnen.</noscript><script>(async function openPage(route,prefix,filenames,rewriteMedia) {
+  const params=new URLSearchParams(location.hash.slice(1));
+  const base=new URL(prefix,location.href);
+  const storageId='np-ansicht:'+base.pathname;
+  const notice=document.getElementById('meldung');
+  window.addEventListener('hashchange',()=>{if(document.getElementById('meldung'))location.reload();});
+  let token=params.get('ansicht');
+  if(!token)try{token=sessionStorage.getItem(storageId);}catch{/* The shared link still works. */}
+  function message(text){notice.hidden=false;notice.querySelector('p').textContent=text;}
+  if(!token){message('Bitte öffnen Sie den vollständigen Freigabelink, um die Vorschau anzusehen.');return;}
+  try{
+    if(!/^[A-Za-z0-9_-]{43}$/.test(token))throw Error();
+    const raw=Uint8Array.from(atob(token.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+    const secret=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+    const parts=await Promise.all(filenames.map(async filename=>{
+      const response=await fetch(new URL(filename,base),{referrerPolicy:'no-referrer'});
+      if(!response.ok)throw Error();
+      return response.arrayBuffer();
+    }));
+    const bytes=new Uint8Array(await new Blob(parts).arrayBuffer());
+    const plaintext=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},secret,bytes.slice(12));
+    const stream=new Blob([plaintext]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const data=await new Response(stream).json();
+    const resolveMedia=name=>{
+      if(!Object.hasOwn(data.media,name))throw Error();
+      return data.media[name];
+    };
+    const css=rewriteMedia(data.css,'css',resolveMedia);
+    let html=rewriteMedia(data.docs[route],'html',resolveMedia)
+      .replace(/<link rel="stylesheet"[^>]+>/,()=>'<style>'+css+'</style>')
+      .replace(/<script defer src="[^"]+site\.js"><\/script>/,()=>'<script defer src="data:application/javascript;charset=utf-8,'+encodeURIComponent(data.js).replaceAll('"','%22')+'"></'+'script>');
+    try{sessionStorage.setItem(storageId,token);}catch{/* Link carries the key. */}
+    // Keep ordinary links shareable, including a middle-click or a new mobile tab.
+    const target=params.has('ansicht')?params.get('ziel'):(location.hash?decodeURIComponent(location.hash.slice(1)):null);
+    html=html.replace(/(<a\b[^>]*?\shref=")([^"]+)(")/g,(tag,start,value,end)=>{
+      if(/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(value))return tag;
+      const link=new URL(value.replaceAll('&amp;','&'),location.href);
+      const destination=link.hash?decodeURIComponent(link.hash.slice(1)):'';
+      const hash=new URLSearchParams({ansicht:token});
+      if(destination)hash.set('ziel',destination);
+      return start+value.split('#')[0]+'#'+hash.toString().replaceAll('&','&amp;')+end;
+    });
+    const onTarget=function(){
+      const hash=new URLSearchParams(location.hash.slice(1));
+      const name=hash.get('ziel');
+      if(!name){window.scrollTo(0,0);return;}
+      const el=document.getElementById(name);
+      if(el){if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');el.focus({preventScroll:true});el.scrollIntoView();}
+    };
+    const extra='<script>window.addEventListener("hashchange",'+onTarget+');document.addEventListener("DOMContentLoaded",'+onTarget+',{once:true});</'+'script>';
+    html=html.replace('</body>',()=>extra+'</body>');
+    const standard=new URLSearchParams({ansicht:token});
+    if(target)standard.set('ziel',target);
+    if(location.hash!=='#'+standard.toString())history.replaceState(null,'','#'+standard.toString());
+    document.open();document.write(html);document.close();
+  }catch{message('Die Vorschau konnte nicht geöffnet werden. Öffnen Sie bitte den vollständigen Freigabelink in einem aktuellen Browser.');}
+})("karriere/pflegeassistenz","../../",["ansicht-18e39c799e2390-0.bin","ansicht-18e39c799e2390-1.bin","ansicht-18e39c799e2390-2.bin","ansicht-18e39c799e2390-3.bin","ansicht-18e39c799e2390-4.bin","ansicht-18e39c799e2390-5.bin","ansicht-18e39c799e2390-6.bin","ansicht-18e39c799e2390-7.bin","ansicht-18e39c799e2390-8.bin","ansicht-18e39c799e2390-9.bin","ansicht-18e39c799e2390-10.bin","ansicht-18e39c799e2390-11.bin","ansicht-18e39c799e2390-12.bin","ansicht-18e39c799e2390-13.bin","ansicht-18e39c799e2390-14.bin","ansicht-18e39c799e2390-15.bin","ansicht-18e39c799e2390-16.bin"],function rewriteMedia(text, format, resolve) {
+  const reference=format==='css'
+    ? /(\burl\(\s*["']?)(?:\.{1,2}\/)*media\/([^"'()\s]+)(["']?\s*\))/gi
+    : /(\s(?:src|href|poster)\s*=\s*)(["'])(?:\.{1,2}\/)*media\/([^"'\s]+)\2/gi;
+  if(format==='css') return text.replace(reference,(_,prefix,name,suffix)=>prefix+resolve(name)+suffix);
+  return text.replace(reference,(_,prefix,quote,name)=>prefix+quote+resolve(name)+quote)
+    .replace(/(\ssrcset\s*=\s*)(["'])([^"']*)\2/gi,(_,prefix,quote,candidates)=>
+      prefix+quote+candidates.replace(/(^|,\s*)(?:\.{1,2}\/)*media\/([^\s,]+)/gi,
+        (_,separator,name)=>separator+resolve(name))+quote);
+});</script></body></html>
