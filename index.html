@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'unsafe-inline' data:; style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'; base-uri 'none'"><title>Private Webvorschau</title><style>body{margin:0;background:#fbfaf6;color:#153a3c;font:18px/1.5 system-ui,sans-serif}main{max-width:38ch;margin:22vh auto;padding:24px}h1{line-height:1.12;font-size:32px}</style></head><body><main hidden id="meldung"><h1>Private Webvorschau</h1><p role="status"></p></main><noscript>Bitte aktivieren Sie JavaScript, um die private Vorschau zu öffnen.</noscript><script>(async function openPage(route,prefix,filenames) {
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'unsafe-inline' data:; style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'; base-uri 'none'"><title>Private Webvorschau</title><style>body{margin:0;background:#fbfaf6;color:#153a3c;font:18px/1.5 system-ui,sans-serif}main{max-width:38ch;margin:22vh auto;padding:24px}h1{line-height:1.12;font-size:32px}</style></head><body><main hidden id="meldung"><h1>Private Webvorschau</h1><p role="status"></p></main><noscript>Bitte aktivieren Sie JavaScript, um die private Vorschau zu öffnen.</noscript><script>(async function openPage(route,prefix,filenames,rewriteMedia) {
   const params=new URLSearchParams(location.hash.slice(1));
   const base=new URL(prefix,location.href);
   const storageId='np-ansicht:'+base.pathname;
@@ -21,11 +21,14 @@
     const plaintext=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},secret,bytes.slice(12));
     const stream=new Blob([plaintext]).stream().pipeThrough(new DecompressionStream('gzip'));
     const data=await new Response(stream).json();
-    const css=data.css.replace(/url\("media\/([^"]+)"\)/g,(_,name)=>'url("'+data.media[name]+'")');
-    let html=data.docs[route]
+    const resolveMedia=name=>{
+      if(!Object.hasOwn(data.media,name))throw Error();
+      return data.media[name];
+    };
+    const css=rewriteMedia(data.css,'css',resolveMedia);
+    let html=rewriteMedia(data.docs[route],'html',resolveMedia)
       .replace(/<link rel="stylesheet"[^>]+>/,()=>'<style>'+css+'</style>')
-      .replace(/<script defer src="[^"]+site\.js"><\/script>/,()=>'<script defer src="data:application/javascript;charset=utf-8,'+encodeURIComponent(data.js).replaceAll('"','%22')+'"></'+'script>')
-      .replace(/(src|href)="(?:\.\.?\/)?media\/([^"]+)"/g,(_,attr,name)=>attr+'="'+data.media[name]+'"');
+      .replace(/<script defer src="[^"]+site\.js"><\/script>/,()=>'<script defer src="data:application/javascript;charset=utf-8,'+encodeURIComponent(data.js).replaceAll('"','%22')+'"></'+'script>');
     try{sessionStorage.setItem(storageId,token);}catch{/* Link carries the key. */}
     // Keep ordinary links shareable, including a middle-click or a new mobile tab.
     const target=params.has('ansicht')?params.get('ziel'):(location.hash?decodeURIComponent(location.hash.slice(1)):null);
@@ -51,4 +54,11 @@
     if(location.hash!=='#'+standard.toString())history.replaceState(null,'','#'+standard.toString());
     document.open();document.write(html);document.close();
   }catch{message('Die Vorschau konnte nicht geöffnet werden. Öffnen Sie bitte den vollständigen Freigabelink in einem aktuellen Browser.');}
-})("","./",["ansicht-574dbbb53f7f43-0.bin","ansicht-574dbbb53f7f43-1.bin","ansicht-574dbbb53f7f43-2.bin","ansicht-574dbbb53f7f43-3.bin","ansicht-574dbbb53f7f43-4.bin","ansicht-574dbbb53f7f43-5.bin"]);</script></body></html>
+})("","./",["ansicht-a7de0eba62180a-0.bin","ansicht-a7de0eba62180a-1.bin","ansicht-a7de0eba62180a-2.bin","ansicht-a7de0eba62180a-3.bin","ansicht-a7de0eba62180a-4.bin","ansicht-a7de0eba62180a-5.bin","ansicht-a7de0eba62180a-6.bin","ansicht-a7de0eba62180a-7.bin","ansicht-a7de0eba62180a-8.bin","ansicht-a7de0eba62180a-9.bin"],function rewriteMedia(text, format, resolve) {
+  const reference=format==='css'
+    ? /(\burl\(\s*["']?)(?:\.{1,2}\/)?media\/([^"'()\s]+)(["']?\s*\))/gi
+    : /(\s(?:src|href|poster)\s*=\s*)(["'])(?:\.{1,2}\/)?media\/([^"'\s]+)\2/gi;
+  return format==='css'
+    ? text.replace(reference,(_,prefix,name,suffix)=>prefix+resolve(name)+suffix)
+    : text.replace(reference,(_,prefix,quote,name)=>prefix+quote+resolve(name)+quote);
+});</script></body></html>
